@@ -4,7 +4,21 @@
 
 set -eu
 
-REPO="fables-tales/rubyfmt"
+GITHUB_REPO="https://github.com/fables-tales/rubyfmt"
+FORGEJO_REPO_URL="https://forge.external.talenet.org/fable/rubyfmt"
+
+# rubyfmt moved from GitHub to a self-hosted Forgejo instance starting with
+# v0.15.0. Releases before that are still downloaded from GitHub.
+release_base_url() {
+    local version="${1}"
+    local major minor rest
+    IFS=. read -r major minor rest <<< "${version}"
+    if [[ "${major}" -gt 0 ]] || [[ "${major}" -eq 0 && "${minor}" -ge 15 ]]; then
+        echo "${FORGEJO_REPO_URL}"
+    else
+        echo "${GITHUB_REPO}"
+    fi
+}
 
 dbg() {
     echo "::debug::${*}"
@@ -39,7 +53,7 @@ installed curl || die "Cannot run this action without curl"
 installed tar || die "Cannot run this action without tar"
 
 # Map the runner's OS/arch to one of rubyfmt's published release platforms.
-# See: https://github.com/fables-tales/rubyfmt/releases
+# See: https://forge.external.talenet.org/fable/rubyfmt/releases
 case "${RUNNER_OS}-${RUNNER_ARCH}" in
     Linux-X64)
         platform="Linux-x86_64"
@@ -62,7 +76,7 @@ case "${GHA_RUBYFMT_HEADER_MODE}" in
     *) die "'header-mode' must be one of 'none', 'opt-in', or 'opt-out' (got '${GHA_RUBYFMT_HEADER_MODE}')" ;;
 esac
 
-version_regex='^v?[0-9]+\.[0-9]+\.[0-9]+-[0-9]+$'
+version_regex='^v?[0-9]+\.[0-9]+\.[0-9]+(-[0-9]+)?$'
 requested_version="${GHA_RUBYFMT_VERSION}"
 
 if [[ "${requested_version}" == "latest" ]]; then
@@ -70,7 +84,7 @@ if [[ "${requested_version}" == "latest" ]]; then
 elif [[ "${requested_version}" =~ ${version_regex} ]]; then
     version="${requested_version#v}"
 else
-    die "'version' must be 'latest' or an exact X.Y.Z-N version (got '${requested_version}')"
+    die "'version' must be 'latest' or an exact X.Y.Z or X.Y.Z-N version (got '${requested_version}')"
 fi
 
 # Look up the pinned checksum for this (version, platform) pair from
@@ -80,7 +94,7 @@ sha256="$(awk -v v="${version}" -v p="${platform}" '$1 == v && $2 == p { print $
 [[ -n "${sha256}" ]] || die "Unknown rubyfmt version/platform combination: ${version} / ${platform}. Run support/sync-versions.sh to pin a new version."
 
 asset="rubyfmt-v${version}-${platform}.tar.gz"
-url="https://github.com/${REPO}/releases/download/v${version}/${asset}"
+url="$(release_base_url "${version}")/releases/download/v${version}/${asset}"
 
 workdir="${RUNNER_TEMP}/rubyfmt-action"
 mkdir -p "${workdir}"

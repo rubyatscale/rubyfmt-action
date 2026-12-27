@@ -1,7 +1,7 @@
 # rubyfmt-action
 
-Run [`rubyfmt`](https://github.com/fables-tales/rubyfmt) as a GitHub Actions
-PR check.
+Run [`rubyfmt`](https://forge.external.talenet.org/fable/rubyfmt) as a GitHub
+Actions PR check.
 
 `rubyfmt-action` downloads a pinned, checksum-verified `rubyfmt` release and
 runs it with `--check`, so your job fails whenever a pull request introduces
