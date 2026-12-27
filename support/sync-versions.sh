@@ -10,7 +10,21 @@
 
 set -eu
 
-REPO="fables-tales/rubyfmt"
+FORGEJO_REPO_URL="https://forge.external.talenet.org/fable/rubyfmt"
+GITHUB_REPO="fables-tales/rubyfmt" # For releases before v0.15.0
+
+# rubyfmt moved from GitHub to a self-hosted Forgejo instance starting with
+# v0.15.0. Releases before that are still downloaded from GitHub.
+release_base_url() {
+    local version="${1}"
+    local major minor rest
+    IFS=. read -r major minor rest <<< "${version}"
+    if [[ "${major}" -gt 0 ]] || [[ "${major}" -eq 0 && "${minor}" -ge 15 ]]; then
+        echo "${FORGEJO_REPO_URL}"
+    else
+        echo "https://github.com/${GITHUB_REPO}"
+    fi
+}
 PLATFORMS=("Linux-x86_64" "Darwin-arm64" "Linux-aarch64")
 
 SUPPORT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -41,7 +55,8 @@ mark_latest=true
 [[ "${2:-}" == "--historical" ]] && mark_latest=false
 
 [[ -n "${tag}" ]] || die "Usage: ${0} <tag> [--historical]  (e.g. ${0} v0.14.2-10)"
-[[ "${tag}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-[0-9]+$ ]] || die "'${tag}' doesn't look like a rubyfmt release tag (expected e.g. v0.14.2-10)"
+[[ "${tag}" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+(-[0-9]+)?$ ]] || die "'${tag}' doesn't look like a rubyfmt release tag (expected e.g. v0.14.2-10)"
+[[ "${tag}" == v* ]] || tag="v${tag}"
 
 version="${tag#v}"
 tmpdir="$(mktemp -d)"
@@ -49,7 +64,7 @@ trap 'rm -rf "${tmpdir}"' EXIT
 
 for platform in "${PLATFORMS[@]}"; do
     asset="rubyfmt-${tag}-${platform}.tar.gz"
-    url="https://github.com/${REPO}/releases/download/${tag}/${asset}"
+    url="$(release_base_url "${version}")/releases/download/${tag}/${asset}"
     dest="${tmpdir}/${asset}"
 
     echo "Fetching ${asset}..."

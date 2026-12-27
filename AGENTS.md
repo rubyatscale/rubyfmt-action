@@ -4,7 +4,7 @@ This file provides guidance to AI coding agents when working with code in this r
 
 ## What this is
 
-A composite GitHub Action that downloads a pinned, checksum-verified [`rubyfmt`](https://github.com/fables-tales/rubyfmt) release binary and runs `rubyfmt --check`. It doesn't use Ruby, gems, or Docker. It only needs `curl` and `tar` on the runner. The user-facing docs for inputs and outputs are in `README.md`.
+A composite GitHub Action that downloads a pinned, checksum-verified [`rubyfmt`](https://forge.external.talenet.org/fable/rubyfmt) release binary and runs `rubyfmt --check`. It doesn't use Ruby, gems, or Docker. It only needs `curl` and `tar` on the runner. The user-facing docs for inputs and outputs are in `README.md`.
 
 ## Architecture
 
